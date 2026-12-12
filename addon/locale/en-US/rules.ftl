@@ -51,7 +51,7 @@ rule-require-language-option-verify-before =
 
 ## require-short-title
 rule-require-short-title = 
-  .label = Require short title
+  .label = Fill in missing short titles
 
 
 ## correct-title-sentence-case
@@ -232,7 +232,9 @@ rule-correct-pages-connector =
 
 ## correct-pages-range
 rule-correct-pages-range =
-  .label = Pages should be a range
+  .label = Report missing pages or incomplete ranges
+rule-correct-pages-range-report-empty = No pages or article number. Check the publication record.
+rule-correct-pages-range-report-incomplete = Missing endpoint in “{ $pages }”. Check the publication record.
 
 
 ## no-issue-extra-zeros
@@ -242,7 +244,8 @@ rule-no-issue-extra-zeros =
 
 ## no-pages-extra-zeros
 rule-no-pages-extra-zeros =
-  .label = No page numbers starting with 0
+  .label = Report page ranges starting at zero
+rule-no-pages-extra-zeros-report-message = The range “{ $pages }” starts at zero. Check whether this is a placeholder.
 
 
 ## no-volume-extra-zeros
@@ -318,11 +321,31 @@ rule-tool-set-language-menu-item =
   .label = { rule-tool-set-language.label }
 
 
+## tool-check-pages
+rule-tool-check-pages =
+  .label = Check pages by DOI
+rule-tool-check-pages-menu-item =
+  .label = Check pages by DOI (Crossref and OpenAlex, read only)
+rule-tool-check-pages-changed = The DOI changed during lookup. Check the item again.
+rule-tool-check-pages-preprint = Preprint DOI detected. Check the published version. No request sent.
+rule-tool-check-pages-no-doi = Missing or unsupported DOI field. No request sent.
+rule-tool-check-pages-compare = Local { $current } · Crossref { $crossref } · OpenAlex { $openalex }. Check the published record.
+rule-tool-check-pages-article = article no. { $value }
+rule-tool-check-pages-first = first page only { $value }
+rule-tool-check-pages-last = last page only { $value }
+rule-tool-check-pages-missing = no pages
+rule-tool-check-pages-mismatch = missing or different DOI
+rule-tool-check-pages-unavailable = lookup failed
+rule-tool-check-pages-limited = service limited, paused for this batch
+
 ## tool-update-metadata
+rule-tool-update-metadata-doi-mismatch = Skipped metadata with a missing or different DOI.
+rule-tool-update-metadata-version-mismatch = Skipped metadata for a different version or item type. To update a preprint to its published version, update all fields and allow item type changes.
+rule-tool-update-metadata-item-changed = Skipped the update because the item has unsaved edits or changed during lookup.
 rule-tool-update-metadata =
   .label = Retrieve item metadata via identifier
 rule-tool-update-metadata-menu-item =
-  .label = Retrieve metadata via identifier and lint
+  .label = Retrieve metadata via identifier
 rule-tool-update-metadata-option-semanticScholarToken = Semantic Scholar API Key: 
   .label = Semantic Scholar Token
   .placeholder = Semantic Scholar Token

@@ -1,3 +1,4 @@
+import { getString } from "../../utils/locale";
 import { defineRule } from "./rule-base";
 
 export const CorrectPagesRange = defineRule({
@@ -5,63 +6,21 @@ export const CorrectPagesRange = defineRule({
   scope: "field",
   targetItemTypes: ["journalArticle"],
   targetItemField: "pages",
-  async apply({ item, debug }) {
+  readOnly: true,
+  apply({ item, report }) {
+    // Neither a PDF's length nor a single number establishes journal pagination.
     const pages = item.getField("pages").trim();
-
-    if (!shouldApply(pages)) {
-      debug(`Skip process pages ${pages}, it may be alrady a range, or a paper id`);
-      return;
+    if (!pages) {
+      report({
+        level: "warning",
+        message: getString("rule-correct-pages-range-report-empty"),
+      });
     }
-
-    const numberOfPages = await getPDFPages(item);
-    if (!numberOfPages) {
-      debug(`Can not get number of pages from PDF`);
-      return;
+    else if (/^(?:\d+\s*[-–—]|[-–—]\s*\d+)$/.test(pages)) {
+      report({
+        level: "warning",
+        message: getString("rule-correct-pages-range-report-incomplete", { args: { pages } }),
+      });
     }
-
-    const newPages = generateRange(pages, numberOfPages);
-    item.setField("pages", newPages);
   },
 });
-
-export function shouldApply(pages: string) {
-  if (
-    isPagesRange(pages)
-    || isNumberLike(pages)
-    || pages.length > 3
-  ) {
-    return false;
-  }
-
-  return true;
-}
-
-function isPagesRange(pages: string): boolean {
-  return pages.includes("-") || pages.includes(",");
-}
-
-function isNumberLike(pages: string): boolean {
-  return Number.isNaN(Number(pages));
-}
-
-async function getPDFPages(item: Zotero.Item): Promise<number | void> {
-  const attachment = await item.getBestAttachment();
-  if (!attachment)
-    return;
-
-  if (attachment.attachmentContentType !== "application/pdf")
-    return;
-
-  const pages = await Zotero.Fulltext.getPages(attachment.id);
-  if (!pages)
-    return;
-
-  return pages.total;
-}
-
-export function generateRange(first: string, total: number): string {
-  if (Number(first))
-    return `${Number(first)}-${Number(first) + total - 1}`;
-  else
-    return `${1}-${total}`;
-}

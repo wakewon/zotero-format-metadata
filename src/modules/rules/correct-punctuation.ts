@@ -85,6 +85,8 @@ export const CorrectCreatorsPunctuation = defineRule({
 
     let changed = false;
     for (const creator of creators) {
+      if (creator.fieldMode !== 0)
+        continue;
       if (creator.firstName) {
         let nf = normalizeHyphens(creator.firstName);
         nf = normalizeInterpuncts(nf);

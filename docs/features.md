@@ -33,6 +33,10 @@ Zotero 7 has built-in sentence casing with exceptions, but this plugin extends i
 
 [^sentenceCase]: <https://www.zotero.org/support/kb/sentence_casing>
 
+Sentence casing preserves symbols such as `A*` and `D∗`. Language exclusions match regional tags written with dashes or underscores. User-defined terms are applied last, including for excluded languages.
+
+An existing short title may be a translation or an acronym. Cleanup leaves it in place and autofill only runs on an empty field. The separate short-title casing rule still follows the title preferences.
+
 ### Rich Text in Titles
 
 Zotero’s bibliography rich text requires raw HTML tags (see [^rich_text_bibliography]), which is not user-friendly. While Zotero has promised visual rich text editing, it has not materialized after years.
@@ -67,7 +71,7 @@ If missing, they are retrieved via DOI or title; otherwise, an error is shown.
 
 ### Correct Author Case (`correct-creators-case`)
 
-Ensures that author names use **capitalized words**.
+Capitalizes uniformly upper- or lowercase parts of personal names. The case and punctuation rules preserve single-field names such as institutions. Mixed-case spellings such as `McCue` survive a correction to the other part of the name.
 
 ### Correct Full Author Names (`correct-creators-full`) _(planned)_
 
@@ -86,7 +90,7 @@ This helps generate correct CSL abbreviations (`Zhang J. B.`).
 ### Require Language (`require-language`)
 
 CSL styles rely on the language field for localization (e.g., mixing _et al._ with“等”).
-This rule infers language from the title and fills in the `language` field automatically.
+By default, a valid two-letter language code or a tag such as `de-DE` or `zh_Hant` is kept. When the language is missing or unrecognized, the rule infers it from a nonempty title. Disable the check for existing codes to run detection again.
 
 By default, only **Simplified Chinese** and **English** are detected. You can disable the restriction or add other [ISO 639-1 codes].
 
@@ -109,21 +113,17 @@ Uses a built-in dataset (JabRef + Woodward Library) to look up journal abbreviat
 - If missing, infers abbreviation from the bundled [ISSN LTWA list](https://www.issn.org/services/online-services/access-to-the-ltwa/) per ISO 4, fully offline.
 - If still missing, defaults to full journal title (can be disabled).
 
-### No Leading Zeros (`no-issue-extra-zeros`, `no-pages-extra-zeros`, `no-volume-extra-zeros`)
+### No Leading Zeros (`no-issue-extra-zeros`, `no-volume-extra-zeros`)
 
-Removes leading zeros from issue, pages, and volume fields.
+Removes leading zeros in volume and issue numbers. A trailing zero in a range start is preserved.
 
-Example: `02-10` → `2-10`.
+### Check Page Numbers (`no-pages-extra-zeros`, `correct-pages-range`)
+
+Both checks are off by default. If enabled, they only report ranges starting at zero, empty fields and ranges with a missing endpoint. Their existing preference keys still work. A range such as `400-410`, an article number like `0351` and a single page such as `19` are preserved. PDF length cannot establish the final page or distinguish an article number from a page.
 
 ### Correct Page Connector (`correct-pages-connector`)
 
-Replaces invalid connectors like `~` or `+` with `-` or `,`.
-
-### Correct Page Range (`correct-pages-range`)
-
-Pages should include both starting and ending page numbers, not just the starting page number.
-
-This rule retrieves the total number of pages from the PDF of this item and automatically fills the field.
+The separate connector rule still replaces `~` with `-` and `+` with `,`.
 
 ## Thesis Rules
 
@@ -193,8 +193,16 @@ Ensures ISO format: `YYYY-MM-DD`.
 
 Example: `2023-01-01`.
 
+## Check Pages by DOI (`tool-check-pages`)
+
+Select journal articles or conference papers and choose **Check pages by DOI** from the Linter item menu. This manual tool sends the DOI field to [Crossref](https://api.crossref.org/) and [OpenAlex](https://developers.openalex.org/) over HTTPS. It sends no titles, item URLs, attachment contents or credentials. It does not run on import or during standard linting. Missing, unsupported or recognized preprint DOIs are skipped.
+
+The results window lists differences and incomplete checks. It shows local pages alongside Crossref's page and article number and OpenAlex's first and last pages. The tool compares text, including significant zeros. It ignores dash variants in page ranges. A lone first page needs a matching Crossref article number. Identical, complete comparisons produce no warning.
+
+Each batch shares requests for repeated DOIs and pauses a source if it returns HTTP 429 or 503. A missing or mismatched DOI invalidates the response. No items are written. Even two agreeing sources can describe an early online version, so check the publisher's final issue before editing.
+
 ## Metadata Update Tool (`tool-update-metadata`)
 
-Allows filling in missing fields (date, volume, issue, pages, etc.) from identifiers such as DOI or ISBN.
+This separate command uses the existing metadata services and no longer starts standard linting afterward. New settings default to filling empty fields and keeping the item type. Previously saved options still apply. With an expected DOI, records must return a matching DOI. An empty list from a service cannot erase existing authors.
 
-For preprints, updates item type to `journalArticle` when possible.
+To convert a preprint to a published record, select **all fields** and allow item type changes. Check the published DOI and type before using this option. The all-fields mode can overwrite existing data, including pagination. Use the read-only comparison above when investigating differences.

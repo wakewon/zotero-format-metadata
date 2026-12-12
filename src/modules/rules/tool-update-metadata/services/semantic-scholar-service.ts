@@ -1,5 +1,6 @@
 import type { Identifiers } from "../identifiers";
 import { getPref } from "../../../../utils/prefs";
+import { extractArxivID, isPreprintDOI, isPublicationDOI, matchesArxivID, normalizeDOI } from "../identifiers";
 import { defineService } from "./base-service";
 
 async function request(paperID: string, fields: (keyof Result)[]): Promise<RequestResult> {
@@ -25,12 +26,6 @@ function parsePaperID(type: keyof Identifiers, value: string): string {
     case "SemanticScholarID":
       return value;
 
-    case "PMID":
-      return `PMCID:${value}`;
-
-    case "URL":
-      return `URL:${value}`;
-
     default:
       throw new Error("No valid paper ID found.");
   }
@@ -43,27 +38,30 @@ export const SemanticScholarService = defineService<Result>({
   get cooldown() { return getPref("semanticScholarToken") ? 1_000 : 3_000; },
   shouldApply: () => true,
 
-  async updateIdentifiers({ item, identifiers, isPreprint }) {
-    // only update preprints and conference papers;
-    // journal articles and other types are not updated.
-    if (!isPreprint && item.itemType !== "conferencePaper")
+  async updateIdentifiers({ identifiers, isPreprint }) {
+    if (!isPreprint || (identifiers.DOI && !isPreprintDOI(identifiers.DOI)))
       return false;
 
-    const identifiersToCheck: (keyof Identifiers)[] = ["arXiv", "DOI", "URL"];
-    for (const idType of identifiersToCheck) {
-      if (identifiers[idType]) {
-        const paperID = parsePaperID(idType, identifiers[idType]!);
-        const res = await request(paperID, ["paperId", "title", "externalIds"]);
+    const arxiv = extractArxivID(identifiers.arXiv);
+    const paperID = arxiv
+      ? parsePaperID("arXiv", arxiv)
+      : identifiers.DOI
+        ? parsePaperID("DOI", identifiers.DOI)
+        : undefined;
+    if (!paperID)
+      return false;
 
-        if (res._status === 200) {
-          identifiers.SemanticScholarID = res.paperId;
-          identifiers.DOI = res.externalIds?.DOI;
-          return true;
-        }
-      }
-    }
+    const res = await request(paperID, ["paperId", "externalIds"]);
+    if (res._status !== 200 || (arxiv && !matchesArxivID(arxiv, res.externalIds?.ArXiv)))
+      return false;
 
-    return false;
+    const doi = normalizeDOI(res.externalIds?.DOI);
+    if (!isPublicationDOI(doi))
+      return false;
+
+    identifiers.SemanticScholarID = res.paperId;
+    identifiers.DOI = doi;
+    return true;
   },
 
   async fetch({ identifiers, debug }) {

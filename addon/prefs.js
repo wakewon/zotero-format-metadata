@@ -41,7 +41,7 @@ pref("rule.require-language.only", true);
 pref("rule.require-language.only.cmn", true);
 pref("rule.require-language.only.eng", true);
 pref("rule.require-language.only.other", "");
-pref("rule.require-language.verify-before", false);
+pref("rule.require-language.verify-before", true);
 pref("rule.require-short-title", true);
 pref("rule.require-journal-abbr", true);
 pref("rule.require-journal-abbr.infer", true);
@@ -84,8 +84,8 @@ pref("rule.correct-extra-order", true);
 // Update Metadata Tool
 // --------------------
 pref("rule.tool-update-metadata.option.slient", false);
-pref("rule.tool-update-metadata.option.mode", "all");
-pref("rule.tool-update-metadata.option.allow-type-changed", true);
+pref("rule.tool-update-metadata.option.mode", "blank");
+pref("rule.tool-update-metadata.option.allow-type-changed", false);
 pref("semanticScholarToken", "");
 
 // --------------------

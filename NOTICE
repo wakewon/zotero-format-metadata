@@ -13,7 +13,12 @@ PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
 The complete license text is distributed with this package in the file LICENSE,
 and is also available at <https://www.gnu.org/licenses/agpl-3.0.txt>.
 
-Corresponding source code:
+Modified by wakewon on 2026-12-12. This fork preserves pagination and
+literal metadata, checks pages by DOI on request, and validates metadata
+updates before applying them. Corresponding source for these changes:
+<https://github.com/wakewon/zotero-format-metadata/tree/codex/linter-metadata-safeguards>
+
+Upstream corresponding source code:
 <https://github.com/northword/zotero-format-metadata>
 
 If you received this package (the .xpi file) without the LICENSE file, or if

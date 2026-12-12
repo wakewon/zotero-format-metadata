@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractDOIFromUrl, extractIdentifiers } from "./identifiers";
+import { extractArxivID, extractDOIFromUrl, extractIdentifiers, matchesArxivID } from "./identifiers";
 
 // Mock Zotero item
 function mockItem(fields: Record<string, string>) {
@@ -75,5 +75,38 @@ describe("extractIdentifiers", () => {
 
     expect(result.PMID).toBe("99999");
     expect(result.ISBN).toBe("123-4567");
+  });
+});
+
+describe("arXiv identifiers", () => {
+  it.each([
+    ["https://arxiv.org/abs/2401.12345v2?secret=private#tag", "2401.12345v2"],
+    ["https://arxiv.org/pdf/hep-th/9901001.pdf#page=2", "hep-th/9901001"],
+    ["arXiv:math.GT/0309136", "math.GT/0309136"],
+    ["10.48550/arXiv.2401.12345", "2401.12345"],
+  ])("parses a single identifier from %s", (value, id) => {
+    expect(extractArxivID(value)).toBe(id);
+  });
+
+  it.each([
+    "2401.12345,2401.54321",
+    "https://arxiv.org/abs/2401.12345%2C2401.54321",
+    "https://example.com/https://arxiv.org/abs/2401.12345",
+    "https://arxiv.org.invalid/abs/2401.12345",
+    "arXiv:2401.12345?session=private",
+    "2401.12345v2/extra",
+  ])("rejects malformed identifiers (%s)", (value) => {
+    expect(extractArxivID(value)).toBeUndefined();
+  });
+
+  it("does not mistake URL parameters for a preprint's DOI", () => {
+    const { arXiv, DOI } = extractIdentifiers(mockItem({ url: "https://arxiv.org/abs/2401.12345?source=10.1234/other" }));
+    expect(arXiv).toBe("2401.12345");
+    expect(DOI).toBeUndefined();
+  });
+
+  it("rejects conflicting explicit versions", () => {
+    expect(matchesArxivID("2401.12345v1", "2401.12345v2")).toBe(false);
+    expect(matchesArxivID("2401.12345v1", "2401.12345")).toBe(true);
   });
 });

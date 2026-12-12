@@ -51,7 +51,7 @@ rule-require-language-option-verify-before =
 
 ## require-short-title
 rule-require-short-title = 
-  .label = 主标题应填入短标题
+  .label = 仅在短标题为空时填入主标题
 
 
 ## correct-title-sentence-case
@@ -233,7 +233,9 @@ rule-correct-pages-connector =
 
 ## correct-pages-range
 rule-correct-pages-range =
-  .label = Pages 应为范围
+  .label = 检查空页码和不完整的页码范围（仅提示）
+rule-correct-pages-range-report-empty = 缺少页码或文章号。请核对出版记录。
+rule-correct-pages-range-report-incomplete = 页码“{ $pages }”缺少起始页或结束页。请核对出版记录。
 
 
 ## no-issue-extra-zeros
@@ -243,7 +245,8 @@ rule-no-issue-extra-zeros =
 
 ## no-pages-extra-zeros
 rule-no-pages-extra-zeros =
-  .label = 页码不应以 0 起始
+  .label = 检查起始页为 0 的页码范围（仅提示）
+rule-no-pages-extra-zeros-report-message = 页码“{ $pages }”从 0 开始，可能是占位值。请核对出版记录。
 
 
 ## no-volume-extra-zeros
@@ -319,11 +322,31 @@ rule-tool-set-language-menu-item =
   .label = { rule-tool-set-language.label }
 
 
+## tool-check-pages
+rule-tool-check-pages =
+  .label = 按 DOI 核对页码
+rule-tool-check-pages-menu-item =
+  .label = 按 DOI 核对页码（Crossref 和 OpenAlex，只读）
+rule-tool-check-pages-changed = 查询期间 DOI 已更改，请重新核对。
+rule-tool-check-pages-preprint = 检测到预印本 DOI，请核对正式出版版本。未查询。
+rule-tool-check-pages-no-doi = DOI 字段为空或格式不受支持，未查询。
+rule-tool-check-pages-compare = 本地 { $current } · Crossref { $crossref } · OpenAlex { $openalex }。请核对正式出版记录。
+rule-tool-check-pages-article = 文章号 { $value }
+rule-tool-check-pages-first = 仅起始页 { $value }
+rule-tool-check-pages-last = 仅结束页 { $value }
+rule-tool-check-pages-missing = 无页码
+rule-tool-check-pages-mismatch = DOI 不符或无效
+rule-tool-check-pages-unavailable = 查询失败
+rule-tool-check-pages-limited = 服务受限，本批次暂停查询此来源
+
 ## tool-update-metadata
+rule-tool-update-metadata-doi-mismatch = 已跳过缺少 DOI 或 DOI 不符的元数据。
+rule-tool-update-metadata-version-mismatch = 已跳过版本或条目类型不符的元数据。预印本转为正式出版物需选择更新全部字段并允许更改条目类型。
+rule-tool-update-metadata-item-changed = 条目有未保存的修改，或在查询期间发生了变化。已跳过更新。
 rule-tool-update-metadata =
   .label = 通过标识符更新元数据
 rule-tool-update-metadata-menu-item =
-  .label = 通过标识符更新元数据并 Lint
+  .label = 通过标识符更新元数据
 rule-tool-update-metadata-option-semanticScholarToken = Semantic Scholar API Key: 
   .label = Semantic Scholar Token
   .placeholder = Semantic Scholar Token

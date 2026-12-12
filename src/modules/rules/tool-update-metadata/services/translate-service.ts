@@ -1,3 +1,6 @@
+import type { Identifiers } from "../identifiers";
+import type { TransformedData } from "./base-service";
+import { matchesArxivID, normalizeDOI } from "../identifiers";
 import { defineService } from "./base-service";
 
 function transform(response: any) {
@@ -7,7 +10,19 @@ function transform(response: any) {
   return response;
 }
 
-async function doTranslate(translate: any) {
+function matchesIdentifier(item: TransformedData & Pick<Identifiers, "PMID" | "PMCID">, identifiers: Identifiers) {
+  if (identifiers.DOI)
+    return normalizeDOI(item.DOI).toLowerCase() === identifiers.DOI.toLowerCase();
+  if (identifiers.arXiv)
+    return matchesArxivID(identifiers.arXiv, normalizeDOI(item.DOI) || item.archiveID || item.url);
+  if (identifiers.PMID)
+    return item.PMID === identifiers.PMID;
+  if (identifiers.PMCID)
+    return item.PMCID === identifiers.PMCID;
+  return false;
+}
+
+async function doTranslate(translate: any, identifiers: Identifiers) {
   const translators = await translate.getTranslators();
   if (translators.length === 0)
     return undefined;
@@ -18,10 +33,12 @@ async function doTranslate(translate: any) {
   // https://github.com/zotero/translate/blob/05755f5051a77737c56458440c79964c7a8874cf/src/translation/translate.js#L1208-L1210
   // 配置这一项后返回的不再是 Zotero.Item[]，而是一个包含字段信息的 Object[]
   const newItems = await translate.translate({ libraryID: false });
-  if (newItems.length === 0)
-    return undefined;
+  if (newItems.length <= 1)
+    return newItems[0];
 
-  return newItems[0];
+  // A page can describe multiple publications. Do not guess from their order.
+  const matches = newItems.filter((item: TransformedData) => matchesIdentifier(item, identifiers));
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 export const ItemTranslateService = defineService({
@@ -30,7 +47,7 @@ export const ItemTranslateService = defineService({
   cooldown: 100,
   shouldApply: (): boolean => true,
 
-  fetch: async ({ item }) => {
+  fetch: async ({ item, identifiers }) => {
     const itemTemp = Zotero.Utilities.Internal.itemToExportFormat(item, false);
 
     // 如果 Item 包含多个标识符，优先使用 DOI
@@ -47,7 +64,7 @@ export const ItemTranslateService = defineService({
     }
     const translate = new Zotero.Translate.Search();
     translate.setSearch(itemTemp);
-    return await doTranslate(translate);
+    return await doTranslate(translate, identifiers);
   },
 
   transform,
@@ -62,7 +79,7 @@ export const IdentifiersTranslateService = defineService({
   fetch: async ({ identifiers }) => {
     const translate = new Zotero.Translate.Search();
     translate.setIdentifier(identifiers);
-    return await doTranslate(translate);
+    return await doTranslate(translate, identifiers);
   },
 
   transform,
@@ -81,7 +98,7 @@ export const URLTranslateService = defineService({
     const translate = new Zotero.Translate.Web();
     const doc = await Zotero.HTTP.processDocuments(identifiers.URL, doc => doc);
     translate.setDocument(doc[0]);
-    return await doTranslate(translate);
+    return await doTranslate(translate, identifiers);
   },
 
   transform,

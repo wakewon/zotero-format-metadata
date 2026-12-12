@@ -2,7 +2,7 @@
 
 ![Linter for Zotero](./assets/slogan-for-readme.jpg)
 
-[![zotero target version](https://img.shields.io/badge/Zotero-^8_||_^9-green?&logo=zotero&logoColor=CC2936)](https://www.zotero.org)
+[![zotero target version](https://img.shields.io/badge/Zotero-10-green?&logo=zotero&logoColor=CC2936)](https://www.zotero.org)
 [![version](https://img.shields.io/github/package-json/v/northword/zotero-format-metadata)](https://github.com/northword/zotero-format-metadata/releases/)
 [![download number](https://img.shields.io/github/downloads/northword/zotero-format-metadata/latest/total)](https://github.com/northword/zotero-format-metadata/releases/)
 [![license](https://img.shields.io/github/license/northword/zotero-format-metadata)](#开源协议)
@@ -14,6 +14,9 @@
 我是一个 [Zotero](https://www.zotero.org/) 插件，可以规范化/格式化条目的元数据（字段数据）。
 
 </div>
+
+> **Zotero 10 修订版 · 2026-12-12**
+> 本分支保护页码、文章号、机构名和已有语言，增加按 DOI 只读核对页码的菜单，并在更新元数据前检查标识符。参见[安装、验证和回退说明](./zotero-manual-actions.md)。
 
 ## 特性
 
@@ -33,7 +36,7 @@
 
 ## 安装
 
-1. 前往 [发布页](https://github.com/northword/zotero-format-metadata/releases/) 或 [Zotero 中文社区](https://zotero-chinese.com/plugins/#search=linter) 下载 [最新的 `.xpi` 文件](https://github.com/northword/zotero-format-metadata/releases/latest/download/zotero-format-metadata.xpi).
+1. 在本分支执行 `pnpm install --frozen-lockfile` 和 `pnpm build`，使用 `.scaffold/build/` 中的 XPI。此版本替换上游插件，后续需手动更新。
 2. 在 Zotero 中，点击菜单 `工具` -> `插件`，将下载的 `.xpi` 文件拖入 Zotero 插件管理器页面。参阅 [如何安装 Zotero 插件](https://zotero-chinese.com/user-guide/plugins/about-plugin.html)。
 
 ## Todo

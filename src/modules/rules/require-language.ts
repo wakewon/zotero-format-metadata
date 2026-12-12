@@ -20,8 +20,8 @@ export const RequireLanguage = defineRule({
     // Check if language field already has a valid ISO 639-1 code
     const existingLanguage = item.getField("language") as string;
     if (existingLanguage && getPref("rule.require-language.verify-before")) {
-      const iso2Code = existingLanguage.substring(0, 2).toLowerCase();
-      const validated = validateISO2(iso2Code);
+      const code = /^([a-z]{2})(?:[-_][a-z0-9]{1,8})*$/i.exec(existingLanguage.trim())?.[1];
+      const validated = code && validateISO2(code.toLowerCase());
       if (validated) {
         debug(`The item has been skipped due to the presence of valid ISO 639-1 code: ${validated}`);
         return;
@@ -29,6 +29,9 @@ export const RequireLanguage = defineRule({
     }
 
     const title = item.getField("title") as string;
+    if (!title.trim())
+      return;
+
     const language = getTextLanguage(title);
     item.setField("language", language);
 

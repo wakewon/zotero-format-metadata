@@ -2,10 +2,8 @@ import { getUsedItemFields } from "../../utils/zotero";
 import { defineRule } from "./rule-base";
 
 /**
- * Some plugins use starand fields to store other data,
- * for example, Zotero One uses `shortTitle` to store the translated title,
- * and use `libraryCatalog` to store journal ranks, `callNumber` for IFs.
- * It's very bad, we should clean those fields.
+ * Strip plugin-generated ranking data from standard fields. A short title
+ * may be an acronym or a translation, so do not infer misuse from its text.
  *
  * @see https://github.com/northword/zotero-format-metadata/issues/49
  * @see https://gitee.com/zotero-chinese/zotero-chinese/issues/I6W1QY
@@ -28,61 +26,28 @@ export const NoFieldMisuse = defineRule({
       let cleaned = value;
 
       switch (field) {
-        // Some plugins use shortTitle to store the translated title
-        // e.g. Zotero One (by qingning), Translate (old version)
-        case "shortTitle":
-          if (
-            hasEmoji(value)
-            || !item.getField("title").startsWith(value.split(" ")[0])
-          ) {
-            cleaned = "";
-          }
-
-          break;
-
         case "series":
         case "seriesNumber":
         case "seriesText":
         case "seriesTitle":
-          if (
-            hasEmoji(value)
-            || value === "EI"
-            || /SCI/i.test(value)
-          ) {
+          if (/^(?:EI|SCI|SCIE|SSCI)$/i.test(value.trim()))
             cleaned = "";
-          }
-
           break;
 
-        case "archive":
-        case "archiveLocation":
-        case "archiveID":
-        case "rights":
-        case "callNumber":
+        // IDs, shelf marks, archive locations and rights can all look like
+        // metrics. Restrict cleanup to explicit labels in the catalog field.
         case "libraryCatalog":
           if (
-            hasEmoji(value)
-            // Q1
-            || /^[A-Z]\d$/.test(value)
-            // 31 citations
-            || /^\d+\s+citation/.test(value)
-            // 工程技术 2 区
-            || /\d区$/.test(value)
-            // 0.75 (SQ3)
-            // 69.504
-            || /^\d+\.\d+/.test(value)
-            // 北大核心 / 南大核心 / CSCD 核心库
-            || /核心/.test(value)
+            /^(?:Q[1-4]|\d+\s+citations?|\d+\.\d+\s*\(SQ[1-4]\))$/i.test(value.trim())
+            || /^(?:北大核心|南大核心|CSCD 核心库)$/.test(value.trim())
           ) {
             cleaned = "";
-            break;
           }
-
           break;
 
         case "abstractNote":
-          if (value.match("摘要翻译")) {
-            cleaned = value.replace(/【?摘要翻译[\s\S]*$/, "").trim();
+          if (/\n\s*【摘要翻译】/.test(value)) {
+            cleaned = value.replace(/\n\s*【摘要翻译】[\s\S]*$/, "").trim();
           }
           break;
 
@@ -97,7 +62,3 @@ export const NoFieldMisuse = defineRule({
     }
   },
 });
-
-function hasEmoji(str: string): boolean {
-  return !!str.match(/\p{Extended_Pictographic}/u);
-}

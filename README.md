@@ -2,7 +2,7 @@
 
 ![Linter for Zotero](./docs/assets/slogan-for-readme.jpg)
 
-[![zotero target version](https://img.shields.io/badge/Zotero-^8_||_^9-green?&logo=zotero&logoColor=CC2936)](https://www.zotero.org)
+[![zotero target version](https://img.shields.io/badge/Zotero-10-green?&logo=zotero&logoColor=CC2936)](https://www.zotero.org)
 [![version](https://img.shields.io/github/package-json/v/northword/zotero-format-metadata)](https://github.com/northword/zotero-format-metadata/releases/)
 [![download number](https://img.shields.io/github/downloads/northword/zotero-format-metadata/latest/total)](https://github.com/northword/zotero-format-metadata/releases/)
 [![license](https://img.shields.io/github/license/northword/zotero-format-metadata)](#licence)
@@ -17,6 +17,9 @@ Keep your Zotero library clean and consistent with automatic validation, correct
 
 </div>
 
+> **Modified fork for Zotero 10 · 2026-12-12**
+> This branch protects pagination, article numbers, literal names and existing language codes. It adds a read-only Crossref and OpenAlex comparison and checks identifiers before updates. See [behavior and privacy](./docs/features.md#check-pages-by-doi-tool-check-pages) and the [Chinese installation guide](./docs/zotero-manual-actions.md).
+
 ## Features
 
 - 🎨 Rich text editing for titles (superscript, subscript, italics, bold, etc.)
@@ -29,7 +32,7 @@ For more details, see [features](./docs/features.md).
 
 ## Install
 
-1. Go to the [release page](https://github.com/northword/zotero-format-metadata/releases/) or [Zotero Chinese](https://zotero-chinese.com/plugins/#search=linter) to download [the latest `.xpi` file](https://github.com/northword/zotero-format-metadata/releases/latest/download/zotero-format-metadata.xpi).
+1. On this branch, run `pnpm install --frozen-lockfile` and `pnpm build`. Use the XPI in `.scaffold/build/`. It replaces the upstream plugin and requires manual updates.
 2. Then, in Zotero, click `Tools` -> `Plugin` and drag the `.xpi` onto the Plugins Manager window. See [how to install a Zotero addon](https://zotero-chinese.com/user-guide/plugins/about-plugin.html).
 
 ## Todo

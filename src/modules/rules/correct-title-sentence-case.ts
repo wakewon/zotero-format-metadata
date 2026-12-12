@@ -150,6 +150,11 @@ export function toSentenceCase(text: string, locale: string = "en-US") {
     return match; // northword patch: make tsc happy
   });
 
+  // A* and D* are symbols even when followed by punctuation or a preposition.
+  for (const match of text.matchAll(/\b[A-Z](?=[*∗])/g)) {
+    preserve.push({ start: match.index, end: match.index + 1 });
+  }
+
   // protect nocase
   text.replace(/<span class="nocase">.*?<\/span>|<nc>.*?<\/nc>/gi, (match, i) => {
     preserve.push({ start: i, end: i + match.length, description: "nocase" });
@@ -233,11 +238,15 @@ export function toSearchRegex(search: string) {
   return new RegExp(`(?<![A-Za-z0-9])${escapeRegex(search)}(?![A-Za-z0-9])`, "gi");
 }
 
-export function keepOriginalTitle(language: string, disabledLanguagesList: string) {
-  const normalizedLanguage = language.toLowerCase();
+function normalizeLocale(locale: string) {
+  return locale.trim().replaceAll("_", "-").toLowerCase();
+}
+
+export function keepOriginalTitle(language: string, disabledLanguagesList = "zh,de") {
+  const normalizedLanguage = normalizeLocale(language);
   return disabledLanguagesList
     .split(",")
-    .map(item => item.trim().toLowerCase())
+    .map(normalizeLocale)
     .filter(Boolean)
     .some(item => normalizedLanguage === item || normalizedLanguage.startsWith(`${item}-`));
 }
@@ -251,10 +260,10 @@ function createCorrectTitleSentenceCaseRule(targetItemField: "title" | "shortTit
       l10nID: "rule-correct-title-sentence-case-menu-field",
     },
     async apply({ item, options, debug }) {
-      const lang = item.getField("language") || "en-US";
-      let title = item.getField(targetItemField, false, true);
-      const disabledLanguagesList = getPref("rule.correct-title-sentence-case.disabled-languages") || "zh";
-      title = keepOriginalTitle(lang, disabledLanguagesList) ? title : toSentenceCase(title, lang);
+      const lang = normalizeLocale(item.getField("language") || "") || "en-US";
+      const original = item.getField(targetItemField, false, true);
+      const disabledLanguagesList = getPref("rule.correct-title-sentence-case.disabled-languages");
+      let title = keepOriginalTitle(lang, disabledLanguagesList) ? original : toSentenceCase(original, lang);
 
       const data = options.data;
       if (data) {
@@ -270,7 +279,8 @@ function createCorrectTitleSentenceCaseRule(targetItemField: "title" | "shortTit
         });
       }
 
-      item.setField(targetItemField, title);
+      if (title !== original)
+        item.setField(targetItemField, title);
     },
 
     async prepare() {

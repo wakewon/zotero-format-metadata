@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import officialData from "../../../test/data/sentenceCase.json";
-import { toSearchRegex, toSentenceCase } from "./correct-title-sentence-case";
+import { keepOriginalTitle, toSearchRegex, toSentenceCase } from "./correct-title-sentence-case";
 
 /**
  * Test item / 测试项目信息
@@ -124,6 +124,17 @@ describe("toSentenceCase", () => {
     });
   });
 
+  it.each([
+    ["Parallel A* for Slow Expansions", "Parallel A* for slow expansions"],
+    ["Heuristics for A*: Theory and Practice", "Heuristics for A*: theory and practice"],
+    ["Using A∗ and D* Lite", "Using A∗ and D* lite"],
+    ["A SEARCH WITH A* AND D*", "A search with A* and D*"],
+    ["Using A Model for a* Values", "Using a model for a* values"],
+  ])("keeps starred symbols in %s", (input, expected) => {
+    expect(toSentenceCase(input)).toBe(expected);
+    expect(toSentenceCase(expected)).toBe(expected);
+  });
+
   it("should work with official data", () => {
     Object.entries(officialData).forEach(([key, value]) => {
       if (OFFICIAL_DATA_SKIP_LIST.includes(key))
@@ -133,9 +144,28 @@ describe("toSentenceCase", () => {
   });
 });
 
+describe("keepOriginalTitle", () => {
+  it.each(["de", "de-DE", " DE_at ", "zh-Hans"])("respects the default exclusions for %s", (lang) => {
+    expect(keepOriginalTitle(lang)).toBe(true);
+  });
+
+  it("matches complete language tags and respects an explicit override", () => {
+    expect(keepOriginalTitle("de-CH", "zh, DE")).toBe(true);
+    expect(keepOriginalTitle("de-CH", "de_DE")).toBe(false);
+    expect(keepOriginalTitle("de-DE", "de_DE")).toBe(true);
+    expect(keepOriginalTitle("de", "")).toBe(false);
+    expect(keepOriginalTitle("den", "de")).toBe(false);
+  });
+});
+
 describe("custom terms", () => {
   const applyTerms = (title: string, terms: { search: string; replace: string }[]) =>
     terms.reduce((acc, term) => acc.replace(toSearchRegex(term.search), term.replace), toSentenceCase(title));
+
+  it("keeps custom terms in control of the final spelling", () => {
+    expect(applyTerms("Using A* for Search", [{ search: "A*", replace: "A-star" }]))
+      .toBe("Using A-star for search");
+  });
 
   it("should match whole words only", () => {
     expect(applyTerms("Natural history of the Ural Mountains", [{ search: "ural", replace: "Ural" }]))

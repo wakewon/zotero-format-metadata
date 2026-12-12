@@ -44,6 +44,7 @@ type ID =
   | "tool-title-guillemet"
   | "tool-creators-ext"
   | "tool-set-language"
+  | "tool-check-pages"
   | "tool-update-metadata"
   | "tool-get-short-doi"
   | "tool-csl-helper"

@@ -1,28 +1,39 @@
-import { describe, expect, it } from "vitest";
-import {
-  removeLeadingZeros,
-} from "./no-extra-zeros";
+import { describe, expect, it, vi } from "vitest";
+import { NoIssueExtraZeros, NoVolumeExtraZeros, removeLeadingZeros } from "./no-extra-zeros";
 
 describe("removeLeadingZeros", () => {
-  it("should remove leading zeros from simple numbers", () => {
-    expect(removeLeadingZeros("0012")).toBe("12");
-    expect(removeLeadingZeros("0005")).toBe("5");
+  it.each([
+    ["0012", "12"],
+    ["0005", "5"],
+    ["123", "123"],
+    ["9", "9"],
+    ["0-20", "0-20"],
+    ["0012-0020", "12-20"],
+    ["0005-0010", "5-10"],
+    ["0005,0010", "5,10"],
+    ["Vol. 0012", "Vol. 12"],
+    ["p.0007", "p.7"],
+    ["0010-0020", "10-20"],
+    ["400-410", "400-410"],
+    ["9010-9025", "9010-9025"],
+  ])("normalizes issue or volume %s to %s", (input, expected) => {
+    expect(removeLeadingZeros(input)).toBe(expected);
+    expect(removeLeadingZeros(expected)).toBe(expected);
   });
+});
 
-  it("should not change numbers without leading zeros", () => {
-    expect(removeLeadingZeros("123")).toBe("123");
-    expect(removeLeadingZeros("9")).toBe("9");
-  });
-
-  it("should handle page ranges", () => {
-    expect(removeLeadingZeros("0-20")).toBe("1-20");
-    expect(removeLeadingZeros("0012-0020")).toBe("12-20");
-    expect(removeLeadingZeros("0005-0010")).toBe("5-10");
-    expect(removeLeadingZeros("0005,0010")).toBe("5,10");
-  });
-
-  it("should handle mixed text and numbers", () => {
-    expect(removeLeadingZeros("Vol. 0012")).toBe("Vol. 12");
-    expect(removeLeadingZeros("p.0007")).toBe("p.7");
+describe("issue and volume rules", () => {
+  it.each([
+    ["issue", NoIssueExtraZeros],
+    ["volume", NoVolumeExtraZeros],
+  ] as const)("only normalizes the %s field", async (field, rule) => {
+    const getField = vi.fn().mockReturnValueOnce("010-012").mockReturnValue("10-12");
+    const setField = vi.fn();
+    const item = { getField, setField } as unknown as Zotero.Item;
+    const context = { item, report: vi.fn(), debug: vi.fn(), options: {} };
+    await rule.apply(context);
+    await rule.apply(context);
+    expect(getField).toHaveBeenCalledWith(field);
+    expect(setField).toHaveBeenCalledExactlyOnceWith(field, "10-12");
   });
 });

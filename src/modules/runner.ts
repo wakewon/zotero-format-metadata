@@ -335,25 +335,36 @@ export class LintRunner {
     batch: Batch,
   ): Promise<void> {
     let failed = false;
+    let canWrite = false;
 
     for (const rule of rules) {
       if (!shouldApplyRule(rule, item))
         continue;
 
+      let expired = false;
+      let skipSave = !!rule.readOnly;
+
       // Not `withTimeout` from es-toolkit: it requires `AbortController`,
       // which is not defined in the plugin sandbox.
       await timeoutPromise(
-        this.applyRule(item, rule, options.get(rule.id) ?? {}, batch),
+        this.applyRule(item, rule, options.get(rule.id) ?? {}, batch, {
+          isExpired: () => expired,
+          skipSave: () => { skipSave = true; },
+        }),
         RULE_TIMEOUT,
       )
+        .then(() => {
+          canWrite ||= !skipSave;
+        })
         .catch((error) => {
+          expired = true;
           batch.report(item, rule.id, { level: "error", message: messageOf(error) });
           logger.error(`[${rule.id}]`, error);
           failed = true;
         });
     }
 
-    if (item.hasChanged())
+    if (canWrite && item.hasChanged())
       batch.changed.add(item);
 
     if (failed)
@@ -432,6 +443,7 @@ export class LintRunner {
     rule: Rule<any>,
     options: any,
     batch: Batch = new Batch(),
+    guards: Pick<ApplyContext, "isExpired" | "skipSave"> = {},
   ): Promise<void> {
     logger.debug(`Applying ${rule.id}`);
 
@@ -439,7 +451,11 @@ export class LintRunner {
       item,
       options,
       debug: loggerFor(rule.id).debug,
-      report: detail => batch.report(item, rule.id, detail),
+      ...guards,
+      report: (detail) => {
+        if (!guards.isExpired?.())
+          batch.report(item, rule.id, detail);
+      },
     };
 
     await rule.apply(ctx);

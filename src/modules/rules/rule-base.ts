@@ -14,6 +14,10 @@ export interface ApplyContext<Option = object> {
   options: Option;
   debug: Debug;
   report: (info: ReportDetail) => void;
+  /** A late network response must not write after the runner has timed out. */
+  isExpired?: () => boolean;
+  /** Ignore changes that belong to a concurrent edit, not to this rule. */
+  skipSave?: () => void;
 }
 
 export interface PrepareContext {
@@ -52,6 +56,8 @@ interface RuleBase<Option = object> {
    * @default "rule"
    */
   category?: "rule" | "tool";
+  /** Checking an item must not save unrelated edits already in memory. */
+  readOnly?: boolean;
 
   /**
    * The documentation link of the rule.

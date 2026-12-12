@@ -63,10 +63,11 @@ function registerItemMenus() {
     return {
       menuType: "menuitem",
       l10nID,
-      // enableForTabTypes: rule?.targetItemTypes,
       onShowing(event, context) {
-        const enabled: boolean = !(menu?.mutiltipleItems === false && context.items!.length > 1);
-        context.setEnabled(enabled);
+        const items = context.items ?? [];
+        const types = rule.scope === "item" || rule.scope === "field" ? rule.targetItemTypes : undefined;
+        const enabled = !(menu?.mutiltipleItems === false && items.length > 1);
+        context.setEnabled(enabled && (!types || items.some(item => types.includes(item.itemType))));
       },
       onShown(event, context) {
         checkL10nString(context.menuElem, rule.id, l10nID);
@@ -112,13 +113,8 @@ function registerItemMenus() {
         makeItemMenu("correct-conference-abbr"),
         makeItemMenu("require-university-place"),
         makeSeparator(),
-        {
-          menuType: "menuitem",
-          l10nID: getLocaleID("rule-tool-update-metadata-menu-item"),
-          onCommand(event, { items }) {
-            addon.hooks.onLintInBatch(["tool-update-metadata", "standard"], items!);
-          },
-        },
+        makeItemMenu("tool-check-pages"),
+        makeItemMenu("tool-update-metadata"),
         makeSeparator(),
         {
           menuType: "submenu",
